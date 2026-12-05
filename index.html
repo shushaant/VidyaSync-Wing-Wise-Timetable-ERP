@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f8fc">
+    <title>VidyaSync | Wing-wise Timetable ERP</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="VidyaSync home">
+        <span class="brand-mark">V</span>
+        <span>Vidya<span class="brand-accent">Sync</span><small>WING-WISE TIMETABLE ERP</small></span>
+      </a>
+      <div class="topbar-right">
+        <span class="live-dot"></span><span>Live school day</span>
+        <span class="date-label" id="today-label"></span>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="welcome">
+        <div>
+          <p class="eyebrow">ACADEMIC OPERATIONS</p>
+          <h1>Timetable workspace</h1>
+          <p class="muted">Plan the week, coordinate joined periods, and keep every class in sync.</p>
+        </div>
+        <div class="welcome-actions">
+          <button class="button button-light" id="import-button" type="button">Import CSV / Excel</button>
+          <input id="import-file" type="file" accept=".csv,.tsv,.xlsx" hidden>
+          <button class="button button-primary" id="generate-button" type="button">✦ Generate timetable</button>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Timetable overview">
+        <article class="stat-card"><span class="stat-icon violet">▦</span><div><span class="stat-label">Wings covered</span><strong>2 <small>Middle · Senior</small></strong></div></article>
+        <article class="stat-card"><span class="stat-icon blue">◷</span><div><span class="stat-label">Periods / day</span><strong>7 <small>Mon – Fri</small></strong></div></article>
+        <article class="stat-card"><span class="stat-icon green">✓</span><div><span class="stat-label">Schedule status</span><strong id="schedule-status">Ready <small>Local workspace</small></strong></div></article>
+        <article class="stat-card"><span class="stat-icon orange">↗</span><div><span class="stat-label">Active coverage</span><strong id="coverage-count">0 <small>substitutions</small></strong></div></article>
+      </section>
+
+      <div class="workspace-grid">
+        <section class="panel timetable-panel" aria-labelledby="timetable-heading">
+          <div class="panel-heading">
+            <div><p class="eyebrow">WEEKLY PLANNER</p><h2 id="timetable-heading">Class timetable</h2></div>
+            <div class="toolbar">
+              <button class="icon-button" id="export-png" type="button" title="Export timetable as 3x PNG">PNG</button>
+              <button class="icon-button" id="export-jpg" type="button" title="Export timetable as 3x JPG">JPG</button>
+              <button class="icon-button" id="export-csv" type="button" title="Download timetable as CSV">CSV ↓</button>
+              <button class="icon-button" id="print-button" type="button" title="Print or save as PDF">▤ Print</button>
+            </div>
+          </div>
+          <div class="filters">
+            <label>Wing<select id="wing-select"><option value="Middle">Middle · TGT</option><option value="Senior">Senior · PGT</option></select></label>
+            <label>Class<select id="class-select"></select></label>
+            <label class="joined-filter"><input id="joined-only" type="checkbox"> Joined periods only</label>
+            <span class="filter-hint">Select a cell to edit</span>
+          </div>
+          <div class="timetable-wrap" id="timetable-wrap">
+            <table class="timetable" id="timetable">
+              <thead id="timetable-head"></thead>
+              <tbody id="timetable-body"></tbody>
+            </table>
+          </div>
+          <div class="table-legend">
+            <span><i class="legend-dot filled"></i> Scheduled</span>
+            <span><i class="legend-dot joined"></i> Joined period</span>
+            <span><i class="legend-dot cover"></i> Cover assigned</span>
+            <span class="legend-tip">Click any period to add or edit details</span>
+          </div>
+        </section>
+
+        <aside class="side-column">
+          <section class="panel joined-panel">
+            <div class="panel-heading compact-heading">
+              <div><p class="eyebrow">CROSS-CLASS LEARNING</p><h2>Live joined periods</h2></div>
+              <span class="count-pill" id="joined-count">0</span>
+            </div>
+            <p class="muted small">Shared sessions across classes appear here as soon as they're added.</p>
+            <div id="joined-list" class="joined-list"></div>
+          </section>
+
+          <section class="panel coverage-panel">
+            <div class="panel-heading compact-heading">
+              <div><p class="eyebrow">LIVE STAFF COVERAGE</p><h2>Leave & schedule changes</h2></div>
+              <span class="live-tag"><i></i> LIVE</span>
+            </div>
+            <p class="muted small">Record leave, late arrival, or early departure and assign a cover teacher.</p>
+            <form id="coverage-form" class="coverage-form">
+              <label>Teacher<select id="teacher-select" required></select></label>
+              <div class="form-row">
+                <label>Update type<select id="event-type"><option value="Leave">On leave</option><option value="Late">Late arrival</option><option value="Early">Early departure</option></select></label>
+                <label>Weekday<select id="event-day"></select></label>
+              </div>
+              <div class="form-row">
+                <label>Period<select id="event-period"></select></label>
+                <label>Cover teacher<select id="cover-teacher" required></select></label>
+              </div>
+              <button class="button button-primary full-button" type="submit">Assign live cover</button>
+            </form>
+            <div id="coverage-list" class="coverage-list"></div>
+          </section>
+        </aside>
+      </div>
+      <p class="footer-note">Your timetable is saved in this browser. Import a spreadsheet with columns for class, day, period, subject, and teacher.</p>
+    </main>
+
+    <dialog id="period-dialog" class="edit-dialog">
+      <form id="period-form" method="dialog">
+        <div class="dialog-heading"><div><p class="eyebrow">PERIOD DETAILS</p><h2 id="dialog-title">Edit period</h2></div><button class="close-button" type="button" id="close-dialog" aria-label="Close">×</button></div>
+        <label>Subject<input id="edit-subject" type="text" placeholder="e.g. Mathematics"></label>
+        <label>Teacher<input id="edit-teacher" type="text" placeholder="e.g. A. Sharma"></label>
+        <label>Room<input id="edit-room" type="text" placeholder="e.g. Room 204"></label>
+        <label>Joined with class <span class="optional">(optional)</span><input id="edit-joined" type="text" list="class-options" placeholder="e.g. Class 8">
+          <datalist id="class-options"><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>Class 11 Commerce</option><option>Class 11 Humanities</option><option>Class 12 Commerce</option><option>Class 12 Humanities</option></datalist>
+        </label>
+        <div class="dialog-actions"><button class="button button-light" type="button" id="clear-period">Clear period</button><button class="button button-primary" value="save">Save period</button></div>
+      </form>
+    </dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
