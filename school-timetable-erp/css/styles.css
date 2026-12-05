@@ -1,0 +1,113 @@
+/* VidyaSync ERP Custom Styles */
+
+/* Native Dialog Scroll Containment & Centering */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Responsive Data Table with Sticky Headers & Container Query */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(680px, 78vh);
+  container-type: inline-size;
+  border-radius: 0.75rem;
+}
+
+.erp-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+
+.erp-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.erp-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background-color: #f8fafc;
+}
+
+/* Lunch Break vertical divider */
+.lunch-col {
+  background: repeating-linear-gradient(
+    -45deg,
+    #f8fafc,
+    #f8fafc 6px,
+    #f1f5f9 6px,
+    #f1f5f9 12px
+  );
+}
+
+/* Mobile Stacked Card Layout for narrow notice-board tables */
+@container (width < 580px) {
+  .responsive-stack-table,
+  .responsive-stack-table thead,
+  .responsive-stack-table tbody,
+  .responsive-stack-table tr,
+  .responsive-stack-table th,
+  .responsive-stack-table td {
+    display: block;
+  }
+
+  .responsive-stack-table thead {
+    display: none;
+  }
+
+  .responsive-stack-table tr {
+    margin-block-end: 0.75rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    padding: 0.5rem;
+    background: #fff;
+  }
+
+  .responsive-stack-table td::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+    color: #475569;
+  }
+}
+
+/* Print / PDF Styles */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .table-wrapper {
+    overflow: visible !important;
+    max-block-size: none !important;
+  }
+
+  .print-break-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-page-break {
+    break-after: page;
+    page-break-after: always;
+  }
+}

@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VidyaSync ERP — TGT (6–10) &amp; PGT (11–12) Timetable &amp; Joined-Period Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button id="mobile-sidebar-toggle" type="button" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100" aria-label="Toggle Staff Attendance Sidebar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">VS</div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 leading-tight">VidyaSync Wing-Wise Timetable ERP</h1>
+          <p class="text-xs text-slate-500">TGT Wing (6–10) &amp; PGT Wing (11–12 Commerce &amp; Humanities) • Mon–Sat</p>
+        </div>
+      </div>
+
+      <!-- Wing Switcher -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Academic Wing Switcher">
+        <button type="button" data-wing="TGT" class="wing-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">TGT Wing (6–10)</button>
+        <button type="button" data-wing="PGT" class="wing-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">PGT Wing (11–12)</button>
+        <button type="button" data-wing="ALL" class="wing-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">All School (6–12)</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="kpi-strip" class="hidden 2xl:flex items-center gap-2 mr-1 text-xs"></div>
+        <button id="btn-toggle-manual-builder" type="button" class="px-3 py-2 rounded-lg border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition">
+          Manual Builder: OFF
+        </button>
+        <button id="btn-save-lock-master" type="button" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+          Save &amp; Lock Master
+        </button>
+        <button id="btn-make-new-tt" type="button" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition">
+          Make New Timetable
+        </button>
+        <select id="snapshot-select" aria-label="Saved Timetable History / Snapshots" class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 max-w-[170px]">
+          <option value="">History / Snapshots (0)</option>
+        </select>
+        <button id="btn-export-png" type="button" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+          Download HD PNG
+        </button>
+        <button id="btn-export-jpg" type="button" class="px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm transition">
+          Download HD JPG
+        </button>
+        <button id="btn-print-pdf" type="button" class="px-3 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition flex items-center gap-1">
+          Print / PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-6 border-t border-slate-100 flex items-center gap-1 overflow-x-auto" role="tablist" aria-label="ERP Views">
+      <button type="button" role="tab" data-tab="class-view" aria-selected="true" class="tab-btn active px-4 py-2.5 text-sm font-medium border-b-2 border-indigo-600 text-indigo-700 whitespace-nowrap">
+        Class Timetable View
+      </button>
+      <button type="button" role="tab" data-tab="teacher-view" aria-selected="false" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap">
+        Teacher Schedule View
+      </button>
+      <button type="button" role="tab" data-tab="substitution-log" aria-selected="false" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-1.5">
+        Daily Joined &amp; Adjustment Log
+        <span id="log-count-badge" class="px-1.5 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700 font-semibold">0</span>
+      </button>
+      <button type="button" role="tab" data-tab="setup-manager" aria-selected="false" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap">
+        Setup, Upload &amp; Mapping Manager
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 max-w-[1640px] w-full mx-auto flex relative">
+
+    <!-- Left Sidebar: Daily Staff Attendance & Live Timing -->
+    <aside id="attendance-sidebar" class="no-print w-80 shrink-0 bg-white border-r border-slate-200 flex flex-col max-h-[calc(100vh-112px)] sticky top-[112px] hidden lg:flex z-20">
+      <div class="p-4 border-b border-slate-200 bg-slate-50/70">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Daily Staff Attendance &amp; Timing</h2>
+          <button id="close-sidebar-mobile" type="button" class="lg:hidden text-slate-500 hover:text-slate-800 text-xs font-semibold">Close</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="sim-day-select" class="block text-[11px] font-semibold text-slate-600 mb-1">Working Day</label>
+            <select id="sim-day-select" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800">
+              <option value="Mon">Monday</option>
+              <option value="Tue">Tuesday</option>
+              <option value="Wed">Wednesday</option>
+              <option value="Thu">Thursday</option>
+              <option value="Fri">Friday</option>
+              <option value="Sat">Saturday</option>
+            </select>
+          </div>
+          <div>
+            <label for="sidebar-cadre-filter" class="block text-[11px] font-semibold text-slate-600 mb-1">Staff Cadre</label>
+            <select id="sidebar-cadre-filter" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800">
+              <option value="ALL">All Cadres</option>
+              <option value="TGT">TGT Staff (6–10)</option>
+              <option value="PGT">PGT Staff (11–12)</option>
+              <option value="SHARED">Shared Specialists</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mt-2.5 flex gap-1.5">
+          <button id="btn-clear-absences" type="button" class="flex-1 px-2 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+            Mark All Present
+          </button>
+          <button id="btn-sidebar-add-teacher" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition" title="Add New Teacher">
+            + Teacher
+          </button>
+          <button id="btn-sidebar-remove-teacher" type="button" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition" title="Remove a Teacher">
+            - Remove
+          </button>
+        </div>
+
+        <div class="mt-2.5">
+          <input id="teacher-search-input" type="search" placeholder="Filter faculty by name, dept, reserve..." aria-label="Filter faculty" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div id="shortage-summary-pill" class="mt-2 text-[11px] text-slate-600 flex items-center justify-between"></div>
+      </div>
+
+      <div id="faculty-attendance-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 p-2"></div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6">
+
+      <!-- Status Banner -->
+      <div id="status-banner" class="hidden mb-4 rounded-xl border px-4 py-3 text-sm flex items-center justify-between no-print" role="status" aria-live="polite">
+        <span id="status-banner-text"></span>
+        <button id="status-banner-close" type="button" class="ml-4 text-xs font-semibold underline">Dismiss</button>
+      </div>
+
+      <!-- TAB 1: Class Timetable View -->
+      <section id="tab-class-view" class="tab-panel space-y-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm no-print">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <div>
+                <label for="filter-grade" class="block text-xs font-semibold text-slate-600 mb-1">Grade (Active Wing)</label>
+                <select id="filter-grade" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+              </div>
+              <div>
+                <label for="filter-section" class="block text-xs font-semibold text-slate-600 mb-1">Class &amp; Section</label>
+                <select id="filter-section" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+              </div>
+              <div class="pt-4 flex flex-wrap items-center gap-2">
+                <button id="btn-export-wing-hd" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                  Export Complete Wing HD PNG
+                </button>
+                <button id="btn-class-view-add-class" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                  + Add Class / Section
+                </button>
+              </div>
+            </div>
+
+            <!-- Color Legend -->
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 font-medium">P1 Class Teacher</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200 font-medium">Perm. Joined (X + Y)</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200 font-medium">Shortage Joined (X + Y)</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-medium">Reserve / Arrangement</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200 font-medium">Manual Override</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 font-medium">Hall Alert</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="class-timetable-container" class="space-y-6"></div>
+      </section>
+
+      <!-- TAB 2: Teacher Schedule View -->
+      <section id="tab-teacher-view" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4 no-print">
+          <div class="flex flex-wrap items-center gap-3">
+            <div>
+              <label for="teacher-cadre-filter" class="block text-xs font-semibold text-slate-600 mb-1">Cadre Filter</label>
+              <select id="teacher-cadre-filter" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium">
+                <option value="ALL">All Faculty (40)</option>
+                <option value="TGT">TGT Wing (6–10)</option>
+                <option value="PGT">PGT Wing (11–12)</option>
+                <option value="SHARED">Shared Specialists</option>
+              </select>
+            </div>
+            <div>
+              <label for="teacher-schedule-select" class="block text-xs font-semibold text-slate-600 mb-1">Select Faculty Member</label>
+              <select id="teacher-schedule-select" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium min-w-[270px]"></select>
+            </div>
+            <div class="pt-4 flex items-center gap-2">
+              <button id="btn-teacher-view-add" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                + Add Teacher
+              </button>
+              <button id="btn-teacher-view-remove" type="button" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">
+                - Remove Teacher
+              </button>
+            </div>
+          </div>
+          <div id="teacher-stats-cards" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div id="teacher-timetable-container"></div>
+      </section>
+
+      <!-- TAB 3: Daily Joined & Adjustment Log -->
+      <section id="tab-substitution-log" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-200">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Morning Notice Board — Daily Joined &amp; Adjustment Log</h2>
+              <p id="sub-log-subtitle" class="text-sm text-slate-500">Separate TGT (6–10) &amp; PGT (11–12) Wing Adjustments</p>
+            </div>
+            <div class="flex items-center gap-2 no-print">
+              <button id="btn-print-notice" type="button" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                Print Notice Board
+              </button>
+            </div>
+          </div>
+
+          <div id="substitution-log-container" class="space-y-6"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Setup, Upload & Mapping Manager -->
+      <section id="tab-setup-manager" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Setup, Upload &amp; Mapping Manager</h2>
+              <p class="text-sm text-slate-500">Import existing CSV/Excel timetables, configure TGT/PGT bell timings, teacher-first constraints, and Class-Subject locks.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-open-add-teacher" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold">
+                + Add Teacher
+              </button>
+              <button id="btn-open-remove-teacher" type="button" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">
+                - Remove Teacher
+              </button>
+              <button id="btn-open-add-class" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold">
+                + Add Class / Section
+              </button>
+              <button id="btn-open-add-subject" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+                + Add Subject
+              </button>
+              <button id="btn-reset-demo" type="button" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">
+                Reset School Setup
+              </button>
+            </div>
+          </div>
+
+          <!-- Sub-tabs -->
+          <div class="flex flex-wrap gap-2 border-b border-slate-200 mb-4">
+            <button type="button" data-setup-tab="upload-import" class="setup-subtab active px-3 py-2 text-xs font-semibold border-b-2 border-indigo-600 text-indigo-700">Upload / Import Timetable</button>
+            <button type="button" data-setup-tab="generator-timings" class="setup-subtab px-3 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900">Generator &amp; Wing Timings</button>
+            <button type="button" data-setup-tab="teacher-classes" class="setup-subtab px-3 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900">Teacher → Class Assignments</button>
+            <button type="button" data-setup-tab="class-teachers" class="setup-subtab px-3 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900">Classes &amp; Class Teachers</button>
+            <button type="button" data-setup-tab="subject-mappings" class="setup-subtab px-3 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900">Subject → Teacher Locks</button>
+            <button type="button" data-setup-tab="faculty-roster" class="setup-subtab px-3 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900">Faculty &amp; Demo IDs</button>
+          </div>
+
+          <div id="setup-panel-container"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Native Modal Dialog: Add Teacher -->
+  <dialog id="dialog-add-teacher" class="rounded-2xl border border-slate-200 p-0 shadow-2xl max-w-md w-full backdrop:bg-slate-900/50" closedby="any" aria-labelledby="dialog-add-teacher-title">
+    <form id="form-add-teacher" method="dialog" class="p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h1 id="dialog-add-teacher-title" class="text-lg font-bold text-slate-900">Add New Faculty Member</h1>
+        <button type="submit" value="cancel" class="text-slate-400 hover:text-slate-600 text-sm font-medium" formnovalidate>Close</button>
+      </div>
+      <div>
+        <label for="new-teacher-id" class="block text-xs font-semibold text-slate-700 mb-1">Teacher / Demo ID (Optional — Auto if blank)</label>
+        <input id="new-teacher-id" type="text" maxlength="16" placeholder="e.g., T25, P15, DEMO01" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase font-mono" />
+      </div>
+      <div>
+        <label for="new-teacher-name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name (with Title)</label>
+        <input id="new-teacher-name" type="text" required placeholder="e.g., Ms. Kavita Rao" autofocus class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="new-teacher-cadre" class="block text-xs font-semibold text-slate-700 mb-1">Wing Cadre</label>
+          <select id="new-teacher-cadre" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <option value="TGT">TGT (Classes 6–10)</option>
+            <option value="PGT">PGT (Classes 11–12)</option>
+            <option value="SHARED">TGT + PGT (Shared)</option>
+          </select>
+        </div>
+        <div>
+          <label for="new-teacher-dept" class="block text-xs font-semibold text-slate-700 mb-1">Department</label>
+          <select id="new-teacher-dept" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <option value="Mathematics">Mathematics</option>
+            <option value="Science">Science (TGT 6–10)</option>
+            <option value="Social Science">Social Science</option>
+            <option value="English">English</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Sanskrit">Sanskrit</option>
+            <option value="IT / Computer Applications">IT / Computer Applications</option>
+            <option value="Accountancy">Accountancy (PGT)</option>
+            <option value="Business Studies">Business Studies (PGT)</option>
+            <option value="Economics">Economics (PGT)</option>
+            <option value="Applied / Core Mathematics">Applied / Core Mathematics (PGT)</option>
+            <option value="Informatics Practices">Informatics Practices</option>
+            <option value="History">History (PGT)</option>
+            <option value="Political Science">Political Science (PGT)</option>
+            <option value="Geography">Geography (PGT)</option>
+            <option value="Sociology">Sociology (PGT)</option>
+            <option value="Physical Education">Physical Education</option>
+            <option value="Beauty">Beauty</option>
+            <option value="Home Science">Home Science</option>
+            <option value="Reserve / Relief (No Fixed Subject)">Reserve / Relief (No Fixed Subject)</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+          <input id="new-teacher-reserve" type="checkbox" class="rounded border-slate-300 text-indigo-600" />
+          <span>Reserve / Relief Faculty (No Fixed Subject — Priority Substitution in Wing)</span>
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="submit" value="cancel" formnovalidate class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Cancel</button>
+        <button type="submit" value="confirm" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Save Teacher</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal Dialog: Remove Teacher -->
+  <dialog id="dialog-remove-teacher" class="rounded-2xl border border-slate-200 p-0 shadow-2xl max-w-md w-full backdrop:bg-slate-900/50" closedby="any" aria-labelledby="dialog-remove-teacher-title">
+    <form id="form-remove-teacher" method="dialog" class="p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h1 id="dialog-remove-teacher-title" class="text-lg font-bold text-slate-900">Remove Faculty Member</h1>
+        <button type="submit" value="cancel" class="text-slate-400 hover:text-slate-600 text-sm font-medium" formnovalidate>Close</button>
+      </div>
+      <div>
+        <label for="remove-teacher-select" class="block text-xs font-semibold text-slate-700 mb-1">Select Teacher to Remove</label>
+        <select id="remove-teacher-select" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+      </div>
+      <p class="text-xs text-slate-600 bg-rose-50 border border-rose-200 rounded-lg p-3">
+        Removing a teacher will cleanly unassign their Class Teacher role, subject mappings, attendance entries, and timetable slots so you can assign a replacement.
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="submit" value="cancel" formnovalidate class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Cancel</button>
+        <button type="submit" value="confirm" class="px-4 py-2 rounded-lg bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">Remove Teacher</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal Dialog: Add Class -->
+  <dialog id="dialog-add-class" class="rounded-2xl border border-slate-200 p-0 shadow-2xl max-w-md w-full backdrop:bg-slate-900/50" closedby="any" aria-labelledby="dialog-add-class-title">
+    <form id="form-add-class" method="dialog" class="p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h1 id="dialog-add-class-title" class="text-lg font-bold text-slate-900">Add New Class / Section</h1>
+        <button type="submit" value="cancel" class="text-slate-400 hover:text-slate-600 text-sm font-medium" formnovalidate>Close</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="new-class-grade" class="block text-xs font-semibold text-slate-700 mb-1">Grade (6–12)</label>
+          <select id="new-class-grade" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <option value="6">Class 6 (TGT)</option>
+            <option value="7">Class 7 (TGT)</option>
+            <option value="8">Class 8 (TGT)</option>
+            <option value="9">Class 9 (TGT)</option>
+            <option value="10">Class 10 (TGT)</option>
+            <option value="11">Class 11 (PGT)</option>
+            <option value="12">Class 12 (PGT)</option>
+          </select>
+        </div>
+        <div>
+          <label for="new-class-section" class="block text-xs font-semibold text-slate-700 mb-1">Section</label>
+          <input id="new-class-section" type="text" maxlength="5" required placeholder="e.g., E or A1" autofocus class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase" />
+        </div>
+      </div>
+      <div>
+        <label for="new-class-stream" class="block text-xs font-semibold text-slate-700 mb-1">Stream / Curriculum</label>
+        <select id="new-class-stream" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+          <option value="Middle">Middle School (6–8 TGT)</option>
+          <option value="Secondary">Secondary School (9–10 TGT)</option>
+          <option value="Commerce (Maths / IP)">Senior Sec. Commerce with Maths / IP (PGT)</option>
+          <option value="Commerce (PE / Hindi)">Senior Sec. Commerce with PE / Hindi (PGT)</option>
+          <option value="Humanities (Geo)">Senior Sec. Humanities / Arts — Geo (PGT)</option>
+          <option value="Humanities (Soc)">Senior Sec. Humanities / Arts — Soc (PGT)</option>
+        </select>
+      </div>
+      <div>
+        <label for="new-class-ct" class="block text-xs font-semibold text-slate-700 mb-1">Dedicated Wing Class Teacher (Unique)</label>
+        <select id="new-class-ct" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="submit" value="cancel" formnovalidate class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Cancel</button>
+        <button type="submit" value="confirm" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Create Class</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal Dialog: Add Subject -->
+  <dialog id="dialog-add-subject" class="rounded-2xl border border-slate-200 p-0 shadow-2xl max-w-md w-full backdrop:bg-slate-900/50" closedby="any" aria-labelledby="dialog-add-subject-title">
+    <form id="form-add-subject" method="dialog" class="p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h1 id="dialog-add-subject-title" class="text-lg font-bold text-slate-900">Add Subject to Class</h1>
+        <button type="submit" value="cancel" class="text-slate-400 hover:text-slate-600 text-sm font-medium" formnovalidate>Close</button>
+      </div>
+      <div>
+        <label for="new-subject-class" class="block text-xs font-semibold text-slate-700 mb-1">Target Class &amp; Section</label>
+        <select id="new-subject-class" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+      </div>
+      <div>
+        <label for="new-subject-name" class="block text-xs font-semibold text-slate-700 mb-1">Subject Name</label>
+        <input id="new-subject-name" type="text" list="subject-catalog-list" required placeholder="e.g., Beauty, Home Science, Art" autofocus class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <datalist id="subject-catalog-list"></datalist>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="new-subject-teacher" class="block text-xs font-semibold text-slate-700 mb-1">Same-Wing Teacher</label>
+          <select id="new-subject-teacher" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label for="new-subject-periods" class="block text-xs font-semibold text-slate-700 mb-1">Periods / Week</label>
+          <input id="new-subject-periods" type="number" min="1" max="16" value="6" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 items-center">
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer pt-2">
+          <input id="new-subject-perm" type="checkbox" class="rounded border-slate-300 text-indigo-600" />
+          <span>Permanent Joined</span>
+        </label>
+        <div>
+          <label for="new-subject-group" class="block text-xs font-semibold text-slate-700 mb-1">Join Group Key (Optional)</label>
+          <input id="new-subject-group" type="text" placeholder="e.g., 10-AB-VOC" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="submit" value="cancel" formnovalidate class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Cancel</button>
+        <button type="submit" value="confirm" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">Add Subject</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal Dialog: Manual Cell Assignment / Override -->
+  <dialog id="dialog-manual-cell" class="rounded-2xl border border-slate-200 p-0 shadow-2xl max-w-lg w-full backdrop:bg-slate-900/50" closedby="any" aria-labelledby="dialog-manual-cell-title">
+    <form id="form-manual-cell" method="dialog" class="p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h1 id="dialog-manual-cell-title" class="text-lg font-bold text-slate-900">Manual Period Assignment</h1>
+          <p id="manual-cell-subtitle" class="text-xs text-slate-500">Class 10-A • Monday • Period 1</p>
+        </div>
+        <button type="submit" value="cancel" formnovalidate class="text-slate-400 hover:text-slate-600 text-sm font-medium">Close</button>
+      </div>
+
+      <div>
+        <label for="manual-mode" class="block text-xs font-semibold text-slate-700 mb-1">Assignment Mode</label>
+        <select id="manual-mode" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <option value="assign">Assign Same-Wing Teacher &amp; Subject</option>
+          <option value="join">Manual Joined Period (Merge with Partner Section)</option>
+          <option value="free">Library / Free Period</option>
+        </select>
+      </div>
+
+      <div id="manual-join-group" class="hidden">
+        <label for="manual-join-class" class="block text-xs font-semibold text-slate-700 mb-1">Merge Into Partner Section (Same Wing)</label>
+        <select id="manual-join-class" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+      </div>
+
+      <div id="manual-teacher-group" class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label for="manual-teacher" class="block text-xs font-semibold text-slate-700">Select Teacher — All Faculty (Live Availability &amp; Clash Check)</label>
+          <span id="manual-teacher-count" class="text-[11px] font-semibold text-slate-500"></span>
+        </div>
+        <input id="manual-teacher-search" type="search" placeholder="Search teacher by name, Demo ID, or subject..." class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        <select id="manual-teacher" size="6" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+        <div id="manual-clash-warning" class="hidden mt-2 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-800 font-medium"></div>
+      </div>
+
+      <div id="manual-subject-group">
+        <label for="manual-subject" class="block text-xs font-semibold text-slate-700 mb-1">Subject / Activity</label>
+        <input id="manual-subject" type="text" required placeholder="e.g., Mathematics, Revision, Library" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+      </div>
+
+      <div>
+        <span class="block text-xs font-semibold text-slate-700 mb-1.5">Apply Scope</span>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer text-xs font-medium">
+            <input type="radio" name="manual-scope" value="day" checked class="text-teal-600" />
+            <span>This Day Only (Live Override)</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer text-xs font-medium">
+            <input type="radio" name="manual-scope" value="master" class="text-indigo-600" />
+            <span>This Day in Master</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-lg border border-indigo-200 bg-indigo-50/70 cursor-pointer text-xs font-semibold text-indigo-900">
+            <input type="radio" name="manual-scope" value="all-days" class="text-indigo-600" />
+            <span>All Days (Mon–Sat) in Master</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button id="btn-manual-revert" type="submit" value="revert" formnovalidate class="hidden px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">
+          Revert to Auto
+        </button>
+        <div class="flex gap-2 ml-auto">
+          <button type="submit" value="cancel" formnovalidate class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Cancel</button>
+          <button id="btn-manual-apply" type="submit" value="confirm" class="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed">Apply Assignment</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal Dialog: Teacher-Referenced Class Assignment -->
+  <dialog id="dialog-teacher-cell" class="rounded-2xl border border-slate-200 p-0 shadow-2xl max-w-lg w-full backdrop:bg-slate-900/50" closedby="any" aria-labelledby="dialog-teacher-cell-title">
+    <form id="form-teacher-cell" method="dialog" class="p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h1 id="dialog-teacher-cell-title" class="text-lg font-bold text-slate-900">Assign Class to Teacher</h1>
+          <p id="teacher-cell-subtitle" class="text-xs text-slate-500">[T01] Mr. R.K. Sharma • Monday • Period 2</p>
+        </div>
+        <button type="submit" value="cancel" formnovalidate class="text-slate-400 hover:text-slate-600 text-sm font-medium">Close</button>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label for="tc-modal-class" class="block text-xs font-semibold text-slate-700">Select Class (Mapped &amp; Free Classes First)</label>
+          <button id="btn-tc-modal-add-class" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">+ Add New Class</button>
+        </div>
+        <input id="tc-modal-class-search" type="search" placeholder="Search class (e.g. 10-A, 12-B, 6-C)..." class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        <select id="tc-modal-class" size="6" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+        <div id="tc-modal-clash-warning" class="hidden mt-1 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 font-medium"></div>
+      </div>
+
+      <div>
+        <label for="tc-modal-subject" class="block text-xs font-semibold text-slate-700 mb-1">Subject Taught</label>
+        <input id="tc-modal-subject" type="text" required placeholder="e.g., Mathematics, Accountancy" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+      </div>
+
+      <div>
+        <span class="block text-xs font-semibold text-slate-700 mb-1.5">Apply Scope</span>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer text-xs font-medium">
+            <input type="radio" name="tc-modal-scope" value="day" class="text-teal-600" />
+            <span>This Day Only (Live Override)</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer text-xs font-medium">
+            <input type="radio" name="tc-modal-scope" value="master" checked class="text-indigo-600" />
+            <span>This Day in Master</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-lg border border-indigo-200 bg-indigo-50/70 cursor-pointer text-xs font-semibold text-indigo-900">
+            <input type="radio" name="tc-modal-scope" value="all-days" class="text-indigo-600" />
+            <span>All Days (Mon–Sat) in Master</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button id="btn-tc-modal-clear" type="submit" value="clear" formnovalidate class="hidden px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">
+          Clear / Make Free
+        </button>
+        <div class="flex gap-2 ml-auto">
+          <button type="submit" value="cancel" formnovalidate class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Cancel</button>
+          <button type="submit" value="confirm" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Assign Class</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal Dialog: Make New Timetable (Archive Snapshot + Auto or Blank Manual) -->
+  <dialog id="dialog-make-new" class="rounded-2xl border border-slate-200 p-0 shadow-2xl max-w-md w-full backdrop:bg-slate-900/50" closedby="any" aria-labelledby="dialog-make-new-title">
+    <form method="dialog" class="p-6 space-y-4">
+      <h1 id="dialog-make-new-title" class="text-lg font-bold text-slate-900">Make New Timetable</h1>
+      <p class="text-xs text-slate-600">Your current saved Master Timetable will be archived in <strong>History / Snapshots</strong> before creating a new one.</p>
+      <div>
+        <label for="new-snapshot-label" class="block text-xs font-semibold text-slate-700 mb-1">Archive Label for Current Timetable</label>
+        <input id="new-snapshot-label" type="text" placeholder="e.g., Term 1 Master Timetable" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div class="flex flex-col gap-2 pt-1">
+        <button type="submit" value="auto-class" class="w-full px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold text-left">
+          Auto-Generate New Master (Class-Referenced)
+        </button>
+        <button type="submit" value="auto-teacher" class="w-full px-4 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold text-left">
+          Auto-Generate New Master (Teacher-First Mode)
+        </button>
+        <button type="submit" value="blank-manual" class="w-full px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold text-left">
+          Start Fresh Blank Manual Grid (Build From Scratch)
+        </button>
+      </div>
+      <div class="flex justify-end pt-2 border-t border-slate-100">
+        <button type="submit" value="cancel" autofocus class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal Dialog: Confirm Reset -->
+  <dialog id="dialog-confirm-reset" class="rounded-2xl border border-slate-200 p-0 shadow-2xl max-w-sm w-full backdrop:bg-slate-900/50" closedby="any" aria-labelledby="dialog-reset-title">
+    <form method="dialog" class="p-6 space-y-4">
+      <h1 id="dialog-reset-title" class="text-lg font-bold text-slate-900">Reset School Setup?</h1>
+      <p class="text-sm text-slate-600">This will clear custom edits, snapshots, and saved schedules in localStorage and restore the default TGT (6–10) &amp; PGT (11–12 Commerce &amp; Humanities) setup.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="submit" value="cancel" autofocus class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Cancel</button>
+        <button type="submit" value="confirm" class="px-4 py-2 rounded-lg bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">Reset Setup</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Scripts -->
+  <script defer src="js/data.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/solver.js"></script>
+  <script defer src="js/shortage.js"></script>
+  <script defer src="js/importer.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
