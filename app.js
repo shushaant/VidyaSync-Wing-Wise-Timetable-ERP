@@ -44,10 +44,11 @@ function keyFor(className, day, period) {
   return `${className}|${day}|${period}`;
 }
 
-function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  })[char]);
+function makeElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
 }
 
 function showToast(message) {
@@ -101,28 +102,54 @@ function renderTimetable() {
   const joinedOnly = byId("joined-only").checked;
   const head = byId("timetable-head");
   const body = byId("timetable-body");
-  head.innerHTML = `<tr><th>WEEKDAY</th>${PERIODS.map((time, index) =>
-    `<th><span class="period-index">PERIOD ${index + 1}</span><br>${time}</th>`).join("")}</tr>`;
-  body.innerHTML = DAYS.map((day) => {
-    const cells = PERIODS.map((time, period) => {
+  const headerRow = document.createElement("tr");
+  headerRow.append(makeElement("th", "", "WEEKDAY"));
+  PERIODS.forEach((time, index) => {
+    const header = document.createElement("th");
+    header.append(makeElement("span", "period-index", `PERIOD ${index + 1}`), document.createElement("br"), document.createTextNode(time));
+    headerRow.append(header);
+  });
+  head.replaceChildren(headerRow);
+  body.replaceChildren();
+  DAYS.forEach((day) => {
+    const row = document.createElement("tr");
+    const dayCell = document.createElement("td");
+    dayCell.append(makeElement("div", "day-name", day), makeElement("div", "day-date", "Weekday"));
+    row.append(dayCell);
+    PERIODS.forEach((time, period) => {
       const item = state.schedule[keyFor(state.selectedClass, day, period)] || {};
-      if (joinedOnly && !item.joinedWith) return "<td><div class=\"period-cell filtered-empty\"></div></td>";
+      const td = document.createElement("td");
+      if (joinedOnly && !item.joinedWith) {
+        td.append(makeElement("div", "period-cell filtered-empty"));
+        row.append(td);
+        return;
+      }
       const coverage = item.teacher && coverageFor(state.selectedClass, day, period, item.teacher);
       const teacher = coverage ? coverage.coverTeacher : item.teacher;
-      const tags = [
-        item.joinedWith ? `<span class="mini-tag joined-tag">JOINED · ${escapeHtml(item.joinedWith)}</span>` : "",
-        coverage ? `<span class="mini-tag cover-tag">${escapeHtml(coverage.type)} · ${escapeHtml(coverage.coverTeacher)}</span>` : ""
-      ].filter(Boolean).join("");
-      return `<td><div class="period-cell${item.subject ? "" : " empty"}" data-day="${day}" data-period="${period}" title="Edit ${day}, period ${period + 1}">
-        ${item.subject ? `<div class="period-subject">${escapeHtml(item.subject)}</div><div class="period-teacher">${escapeHtml(teacher || "")}</div>
-          ${item.room ? `<div class="period-room">${escapeHtml(item.room)}</div>` : ""}<div class="period-flags">${tags}</div>` : "+"}
-      </div></td>`;
-    }).join("");
-    return cells ? `<tr><td><div class="day-name">${day}</div><div class="day-date">Weekday</div></td>${cells}</tr>` : "";
-  }).join("");
-  body.querySelectorAll(".period-cell").forEach((cell) => cell.addEventListener("click", () =>
-    openEditor(cell.dataset.day, Number(cell.dataset.period))));
-  byId("schedule-status").innerHTML = `${Object.keys(state.schedule).length ? "In progress" : "Ready"} <small>Saved in browser</small>`;
+      const cell = makeElement("div", `period-cell${item.subject ? "" : " empty"}`);
+      cell.dataset.day = day;
+      cell.dataset.period = period;
+      cell.title = `Edit ${day}, period ${period + 1}`;
+      if (item.subject) {
+        cell.append(makeElement("div", "period-subject", item.subject));
+        cell.append(makeElement("div", "period-teacher", teacher || ""));
+        if (item.room) cell.append(makeElement("div", "period-room", item.room));
+        const flags = makeElement("div", "period-flags");
+        if (item.joinedWith) flags.append(makeElement("span", "mini-tag joined-tag", `JOINED · ${item.joinedWith}`));
+        if (coverage) flags.append(makeElement("span", "mini-tag cover-tag", `${coverage.type} · ${coverage.coverTeacher}`));
+        cell.append(flags);
+      } else {
+        cell.textContent = "+";
+      }
+      cell.addEventListener("click", () => openEditor(day, period));
+      td.append(cell);
+      row.append(td);
+    });
+    body.append(row);
+  });
+  const status = byId("schedule-status");
+  status.replaceChildren(document.createTextNode(Object.keys(state.schedule).length ? "In progress " : "Ready "));
+  status.append(makeElement("small", "", "Saved in browser"));
 }
 
 function renderJoined() {
@@ -137,21 +164,45 @@ function renderJoined() {
     return true;
   });
   byId("joined-count").textContent = entries.length;
-  byId("joined-list").innerHTML = entries.length ? entries.slice(0, 8).map((item) => {
+  const list = byId("joined-list");
+  list.replaceChildren();
+  if (!entries.length) {
+    list.append(makeElement("p", "empty-state", "No joined periods yet. Edit a timetable period and add a class to share the session."));
+    return;
+  }
+  entries.slice(0, 8).forEach((item) => {
     const [className, day, period] = item.key.split("|");
-    return `<article class="joined-item"><span class="joined-icon">↔</span><div><div class="item-title">${escapeHtml(item.subject || "Shared learning")}</div>
-      <div class="item-meta">${escapeHtml(day)} · Period ${Number(period) + 1} · ${escapeHtml(item.teacher || "Teacher TBD")}</div></div>
-      <span class="item-class">${escapeHtml(className)} + ${escapeHtml(item.joinedWith)}</span></article>`;
-  }).join("") : `<p class="empty-state">No joined periods yet. Edit a timetable period and add a class to share the session.</p>`;
+    const article = makeElement("article", "joined-item");
+    article.append(makeElement("span", "joined-icon", "↔"));
+    const details = document.createElement("div");
+    details.append(makeElement("div", "item-title", item.subject || "Shared learning"));
+    details.append(makeElement("div", "item-meta", `${day} · Period ${Number(period) + 1} · ${item.teacher || "Teacher TBD"}`));
+    article.append(details, makeElement("span", "item-class", `${className} + ${item.joinedWith}`));
+    list.append(article);
+  });
 }
 
 function renderCoverage() {
-  byId("coverage-count").innerHTML = `${state.coverage.length} <small>substitutions</small>`;
-  byId("coverage-list").innerHTML = state.coverage.length ? state.coverage.slice().reverse().map((item, index) =>
-    `<article class="coverage-item"><div><div class="item-title">${escapeHtml(item.teacher)} → ${escapeHtml(item.coverTeacher)}</div>
-      <div class="item-meta">${escapeHtml(item.type)} · ${escapeHtml(item.day)} · Period ${item.period + 1}</div></div>
-      <button class="remove-cover" type="button" data-remove="${state.coverage.length - index - 1}" aria-label="Remove cover assignment">×</button></article>`
-  ).join("") : `<p class="empty-state">No active coverage updates. Add a staff change above.</p>`;
+  const count = byId("coverage-count");
+  count.replaceChildren(document.createTextNode(`${state.coverage.length} `), makeElement("small", "", "substitutions"));
+  const list = byId("coverage-list");
+  list.replaceChildren();
+  if (!state.coverage.length) {
+    list.append(makeElement("p", "empty-state", "No active coverage updates. Add a staff change above."));
+    return;
+  }
+  state.coverage.slice().reverse().forEach((item, index) => {
+    const article = makeElement("article", "coverage-item");
+    const details = document.createElement("div");
+    details.append(makeElement("div", "item-title", `${item.teacher} → ${item.coverTeacher}`));
+    details.append(makeElement("div", "item-meta", `${item.type} · ${item.day} · Period ${item.period + 1}`));
+    const button = makeElement("button", "remove-cover", "×");
+    button.type = "button";
+    button.dataset.remove = state.coverage.length - index - 1;
+    button.setAttribute("aria-label", "Remove cover assignment");
+    article.append(details, button);
+    list.append(article);
+  });
   byId("coverage-list").querySelectorAll("[data-remove]").forEach((button) => button.addEventListener("click", () => {
     state.coverage.splice(Number(button.dataset.remove), 1);
     persist();
