@@ -502,25 +502,40 @@ async function readZipEntries(file) {
 function parseXlsxRows(entries) {
   const decoder = new TextDecoder();
   const stringsXml = entries.get("xl/sharedStrings.xml");
-  const sharedStrings = stringsXml ? [...new DOMParser().parseFromString(decoder.decode(stringsXml), "application/xml").querySelectorAll("si")]
-    .map((item) => [...item.querySelectorAll("t")].map((node) => node.textContent).join("")) : [];
+  const sharedStrings = stringsXml ? [...decoder.decode(stringsXml).matchAll(/<si\b[^>]*>([\s\S]*?)<\/si\s*>/g)]
+    .map(([, item]) => [...item.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t\s*>/g)].map(([, text]) => decodeXmlText(text)).join("")) : [];
   const sheet = entries.get("xl/worksheets/sheet1.xml");
   if (!sheet) throw new Error("No first worksheet was found in the Excel file.");
-  const xml = new DOMParser().parseFromString(decoder.decode(sheet), "application/xml");
-  if (xml.querySelector("parsererror")) throw new Error("The Excel worksheet couldn't be parsed.");
+  const sheetXml = decoder.decode(sheet);
   const columnIndex = (reference) => {
     const letters = reference.match(/[A-Z]+/i)?.[0] || "A";
     return [...letters.toUpperCase()].reduce((value, char) => value * 26 + char.charCodeAt(0) - 64, 0) - 1;
   };
-  return [...xml.querySelectorAll("sheetData row")].map((row) => {
+  const attribute = (attributes, name) => attributes.match(new RegExp(`(?:^|\\s)${name}=(?:"([^"]*)"|'([^']*)')`))?.slice(1).find(Boolean) || "";
+  return [...sheetXml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row\s*>/g)].map(([, row]) => {
     const values = [];
-    row.querySelectorAll("c").forEach((cell) => {
-      const index = columnIndex(cell.getAttribute("r") || "A");
-      const value = cell.querySelector("v")?.textContent || cell.querySelector("is t")?.textContent || "";
-      values[index] = cell.getAttribute("t") === "s" ? sharedStrings[Number(value)] || "" : value;
-    });
+    for (const [, attributes, content = ""] of row.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c\s*>)/g)) {
+      const index = columnIndex(attribute(attributes, "r") || "A");
+      const type = attribute(attributes, "t");
+      const value = content.match(/<v\b[^>]*>([\s\S]*?)<\/v\s*>/i)?.[1]
+        ?? [...content.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t\s*>/gi)].map(([, text]) => text).join("");
+      values[index] = type === "s" ? sharedStrings[Number(value)] || "" : decodeXmlText(value);
+    }
     return values.map((value) => value || "");
   }).filter((row) => row.some((value) => String(value).trim()));
+}
+
+function decodeXmlText(value) {
+  return String(value || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(
+    /&(#x[0-9a-f]+|#[0-9]+|amp|lt|gt|quot|apos);/gi,
+    (entity, value) => {
+      if (value[0] === "#") {
+        const code = value[1].toLowerCase() === "x" ? Number.parseInt(value.slice(2), 16) : Number(value.slice(1));
+        return code <= 0x10ffff ? String.fromCodePoint(code) : "";
+      }
+      return { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[value.toLowerCase()];
+    }
+  );
 }
 
 function normalizeHeader(value) {
